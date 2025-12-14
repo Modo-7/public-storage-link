@@ -4,13 +4,16 @@ import { useRoute, Link } from "wouter";
 import { Layout } from "@/components/layout";
 import { supabase, Tip } from "@/lib/supabase";
 import { Button } from "@/components/ui/button";
-import { Download, ArrowLeft, Share2 } from "lucide-react";
+import { Download, ArrowLeft, Share2, Check } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useToast } from "@/hooks/use-toast";
 
 export default function TipDetails() {
   const [, params] = useRoute("/tip/:slug");
   const [tip, setTip] = useState<Tip | null>(null);
   const [loading, setLoading] = useState(true);
+  const { toast } = useToast();
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     if (params?.slug) {
@@ -47,6 +50,23 @@ export default function TipDetails() {
       setLoading(false);
     }
   }
+
+  const handleShare = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setCopied(true);
+      toast({
+        title: "Link copied!",
+        description: "The tip link has been copied to your clipboard.",
+      });
+      setTimeout(() => setCopied(false), 2000);
+    } catch (err) {
+      toast({
+        title: "Failed to copy",
+        variant: "destructive",
+      });
+    }
+  };
 
   if (loading) {
     return (
@@ -116,9 +136,14 @@ export default function TipDetails() {
               </a>
             )}
             
-            <Button variant="outline" size="lg" className="flex-1 sm:flex-none border-white/20 hover:bg-white/10 text-white">
-              <Share2 className="mr-2 h-5 w-5" />
-              Share
+            <Button 
+              variant="outline" 
+              size="lg" 
+              className="flex-1 sm:flex-none border-white/20 hover:bg-white/10 text-white"
+              onClick={handleShare}
+            >
+              {copied ? <Check className="mr-2 h-5 w-5" /> : <Share2 className="mr-2 h-5 w-5" />}
+              {copied ? "Copied!" : "Share"}
             </Button>
           </div>
         </article>

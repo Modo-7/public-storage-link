@@ -13,6 +13,19 @@ export default function Home() {
 
   useEffect(() => {
     fetchTips();
+    
+    // Initial search from URL
+    const params = new URLSearchParams(window.location.search);
+    setSearch(params.get("q") || "");
+
+    // Listen for search updates from Layout
+    const handleSearchUpdate = () => {
+      const params = new URLSearchParams(window.location.search);
+      setSearch(params.get("q") || "");
+    };
+
+    window.addEventListener("search-change", handleSearchUpdate);
+    return () => window.removeEventListener("search-change", handleSearchUpdate);
   }, []);
 
   async function fetchTips() {
@@ -58,7 +71,13 @@ export default function Home() {
             placeholder="Search TIPS..." 
             className="bg-[#242424] border-none rounded-full h-10 w-full max-w-md text-white"
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => {
+               setSearch(e.target.value);
+               const params = new URLSearchParams(window.location.search);
+               if (e.target.value) params.set("q", e.target.value);
+               else params.delete("q");
+               window.history.replaceState(null, "", `/?${params.toString()}`);
+            }}
           />
       </div>
 

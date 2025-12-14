@@ -23,8 +23,43 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const [search, setSearch] = useState("");
   const [user, setUser] = useState<any>(null);
 
+  // Sync search input with URL if on home page
   useEffect(() => {
-    if (window.netlifyIdentity) {
+    if (location === "/") {
+      const params = new URLSearchParams(window.location.search);
+      const q = params.get("q");
+      if (q) setSearch(q);
+    } else {
+      setSearch("");
+    }
+  }, [location]);
+
+  const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    setSearch(value);
+    
+    // Only update URL and filter if we are on the home page
+    // If not on home page, user needs to press enter to go to home with search
+    if (location === "/") {
+      const params = new URLSearchParams(window.location.search);
+      if (value) {
+        params.set("q", value);
+      } else {
+        params.delete("q");
+      }
+      // Update URL without reloading
+      window.history.replaceState(null, "", `/?${params.toString()}`);
+      // Dispatch a custom event so the Home component knows to re-filter
+      window.dispatchEvent(new Event("search-change"));
+    }
+  };
+
+  const handleSearchSubmit = (e: React.KeyboardEvent) => {
+    if (e.key === "Enter" && location !== "/") {
+      // Redirect to home with search query
+      setLocation(`/?q=${encodeURIComponent(search)}`);
+    }
+  };
       window.netlifyIdentity.on("init", (user: any) => {
         setUser(user);
       });
@@ -78,8 +113,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
               placeholder="Search TIPS" 
               className="bg-[#242424] border-none rounded-full h-8 pl-9 text-sm text-white placeholder:text-gray-400 focus-visible:ring-1 focus-visible:ring-primary"
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              onKeyDown={handleSearch}
+              onChange={handleSearchChange}
+              onKeyDown={handleSearchSubmit}
             />
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
           </div>
