@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ModoTIPS TIPS AND LEARN </title>
+
+<style>
+#adminButtonContainer button {
+    padding: 8px 15px;
+    border-radius: 5px;
+    background: #ff4444;
+    color: white;
+    border: none;
+    cursor: pointer;
+    margin-bottom: 10px;
+}
+
+/* ===== GLOBAL ===== */
+body {
+    font-family: Arial, sans-serif;
+    margin: 0;
+    padding: 0;
+    background: #0f0e0f;
+    color: #fff;
+    direction: rtl;
+}
+
+.hide { display: none; }
+
+/* ===== HEADER ===== */
+#h1 {
+    background-color: #434343;
+    padding: 12px 20px;
+    border-radius: 0 0 20px 20px;
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    position: sticky;
+    top: 0;
+}
+
+#h1 h1 { margin: 0; font-size: 26px; color: #fff; }
+#h1 h2 { margin: 0; font-size: 14px; font-weight: normal; opacity: 0.8; }
+
+#search {
+    margin-inline-start: auto;
+    width: 180px;
+    height: 32px;
+    border-radius: 20px;
+    border: none;
+    padding: 0 12px;
+    font-size: 15px;
+    background-color: #242424;
+    color: #fff;
+}
+
+/* ===== MAIN GRID ===== */
+#main {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 20px;
+    padding: 20px;
+}
+
+/* ===== MOVIE CARD ===== */
+.movie {
+    width: 520px;
+    background: #1a1a1a;
+    border-radius: 15px;
+    padding: 12px;
+    text-align: center;
+}
+
+.movie a { text-decoration: none; }
+
+.movie h1.title {
+    font-size: 20px;
+    margin: 10px 0;
+    color: #fff;
+}
+
+.movie h1.title:hover { color: #ff4444; }
+
+/* ===== MEDIA ===== */
+video, iframe {
+    width: 100%;
+    height: 260px;
+    border-radius: 10px;
+    border: none;
+}
+
+/* ===== MOBILE ===== */
+@media (max-width: 600px) {
+    .movie { width: 100%; }
+}
+
+#loginBtn, #logoutBtn {
+  background:#ff4444;
+  color:white;
+  border:none;
+  padding:6px 14px;
+  border-radius:20px;
+  cursor:pointer;
+  font-size:14px;
+}
+
+#userName {
+  margin-inline-start: 10px;
+  font-size: 14px;
+  color: #fff;
+}
+
+</style>
+</head>
+
+<body>
+
+<!-- ===== HEADER ===== -->
+<div id="h1">
+    <h1>ModoTIPS</h1>
+    
+    <input type="search" id="search" placeholder="Search TIPS">
+    <button id="loginBtn">Login</button>
+    <button id="logoutBtn" style="display:none;">Logout</button>
+    <span id="userName"></span>
+    <div id="adminButtonContainer"></div>
+</div>
+
+<!-- ===== MAIN ===== -->
+<div id="main"></div>
+
+<script src="https://identity.netlify.com/v1/netlify-identity-widget.js"></script>
+
+<script>
+const mainContainer = document.getElementById('main');
+const searchInput = document.getElementById('search');
+
+// Filter movies based on search input
+function filterMovies() {
+    const value = searchInput.value.toLowerCase();
+    const movies = mainContainer.querySelectorAll('.movie');
+
+    movies.forEach(movie => {
+        const title = movie.querySelector('.title').textContent.toLowerCase();
+        movie.classList.toggle('hide', !title.includes(value));
+    });
+}
+
+searchInput.addEventListener('input', filterMovies);
+
+// Single function to load movies from localStorage
+function loadMovies() {
+    mainContainer.innerHTML = ""; // clear previous movies
+
+    const movies = JSON.parse(localStorage.getItem("movies") || "[]");
+
+    if(movies.length === 0){
+        mainContainer.innerHTML = "<p>No Tips added yet.</p>";
+        return;
+    }
+
+    movies.forEach(movie => {
+        const div = document.createElement("div");
+        div.classList.add("movie");
+        div.innerHTML = `
+            <a href="${movie.download}" target="_blank">
+                <h1 class="title">${movie.title}</h1>
+            </a>
+            <iframe src="${movie.iframe}" allowfullscreen frameborder="0" width="100%" height="250px"></iframe>
+        `;
+        mainContainer.appendChild(div);
+    });
+
+    filterMovies(); // keep search working
+}
+
+// Load movies once page loads
+document.addEventListener("DOMContentLoaded", loadMovies);
+
+// Netlify Identity Admin Panel Button
+const adminEmail = "modo7alaa@gmail.com";
+const adminGmail = "modo7alaa@gmail.com";
+
+function showAdminButton() {
+    const user = netlifyIdentity.currentUser();
+    const container = document.getElementById("adminButtonContainer");
+
+    if(user && user.email === adminEmail) {
+        container.innerHTML = '<button id="adminBtn">Go to Admin Panel</button>';
+        document.getElementById("adminBtn").addEventListener("click", () => {
+            window.location.href = "/ADMIN";
+        });
+    } else {
+        container.innerHTML = "";
+    }
+}
+
+netlifyIdentity.on("init", showAdminButton);
+netlifyIdentity.on("login", showAdminButton);
+netlifyIdentity.on("logout", () => {
+    document.getElementById("adminButtonContainer").innerHTML = "";
+});
+
+// Netlify login/logout UI
+const loginBtn = document.getElementById("loginBtn");
+const logoutBtn = document.getElementById("logoutBtn");
+const userName = document.getElementById("userName");
+
+loginBtn.onclick = () => netlifyIdentity.open();
+logoutBtn.onclick = () => netlifyIdentity.logout();
+
+function updateUI(user) {
+    if(user){
+        loginBtn.style.display = "none";
+        logoutBtn.style.display = "inline-block";
+        userName.textContent = "Hello, " + (user.user_metadata.full_name || user.email);
+    } else {
+        loginBtn.style.display = "inline-block";
+        logoutBtn.style.display = "none";
+        userName.textContent = "";
+    }
+}
+
+netlifyIdentity.on("init", user => updateUI(user));
+netlifyIdentity.on("login", user => { updateUI(user); netlifyIdentity.close(); });
+netlifyIdentity.on("logout", () => updateUI(null));
+
+// Listen for storage changes (dynamic updates if movie added from Admin Panel)
+window.addEventListener('storage', loadMovies);
+
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/supabase.min.js"></script>
+
+<script>
+  const supabaseUrl = 'https://nyrycnbqqzvyrgjnnfws.supabase.co';
+  const supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im55cnljbmJxcXp2eXJnam5uZndzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjU2NDI0MzEsImV4cCI6MjA4MTIxODQzMX0.xb5BYacWZhd06OZvVnEPeSHDLlUm0OsVatLqeFLHQ8Y';
+  const supabase = supabase.createClient(supabaseUrl, supabaseKey);
+
+  // Example: Upload file
+  async function uploadFile(file) {
+    const { data, error } = await supabase.storage
+      .from('movies')       // your bucket name
+      .upload(`public/${file.name}`, file); // path in bucket
+
+    if (error) {
+      console.error('Upload error:', error);
+    } else {
+      console.log('File uploaded:', data.path);
+    }
+  }
+
+  // Example: Get public URL
+  async function getFileUrl(filename) {
+    const { data } = supabase.storage
+      .from('movies')
+      .getPublicUrl(`public/${filename}`);
+    console.log('Public URL:', data.publicUrl);
+    return data.publicUrl;
+  }
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://modotips.netlify.app/#",
+  "@type": "Tips",
+  "name": "ModoTIPS",
+  "director": { "@type": "Person", "name": "ModoTIPS" },
+  "datePublished": "2026-1-1",
+  "genre": "TECHNOLOGY",
+}
+</script>
+<script>
+    async function loadMovies() {
+  mainContainer.innerHTML = "";
+
+  const { data: movies, error } = await supabase
+    .from("tips")
+    .select("*")
+    .order("created_at", { ascending: false });
+
+  if(error || !movies.length){
+    mainContainer.innerHTML = "<p>No Tips added yet.</p>";
+    return;
+  }
+
+  movies.forEach(movie => {
+    const div = document.createElement("div");
+    div.classList.add("movie");
+    div.innerHTML = `
+      <a href="/${movie.slug}/">
+        <h1 class="title">${movie.title}</h1>
+      </a>
+      <iframe src="${movie.iframe}" allowfullscreen frameborder="0"></iframe>
+    `;
+    mainContainer.appendChild(div);
+  });
+
+  filterMovies();
+}
+
+
+movies.forEach(movie => {
+    const div = document.createElement("div");
+    div.classList.add("movie");
+    div.innerHTML = `
+        <a href="/tip.html?title=${encodeURIComponent(movie.title)}">
+            <h1 class="title">${movie.title}</h1>
+        </a>
+        <iframe src="${movie.iframe}" allowfullscreen frameborder="0" width="100%" height="250px"></iframe>
+    `;
+    mainContainer.appendChild(div);
+});
+
+</script>
+
+</body>
+</html>

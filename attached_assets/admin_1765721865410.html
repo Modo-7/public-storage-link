@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin Panel - ModoTIPS</title>
+<style>
+body { font-family: Arial; background:#111; color:#fff; padding:20px; }
+input { width:100%; margin:5px 0; padding:8px; border-radius:5px; border:none; }
+button { padding:8px 15px; border-radius:5px; cursor:pointer; background:#ff4444; color:#fff; border:none; margin-top:5px;}
+button { padding:8px 15px; border-radius:5px; cursor:pointer; background:#ff4444; color:#fff; border:none; margin-top:5px;}
+.movieItem { padding:10px; margin-bottom:10px; background:#222; border-radius:10px; }
+.movieItem button { background:#ff0000; margin-left:10px;}
+</style>
+</head>
+<body>
+<meta name="robots" content="noindex">
+<a href="/">Home page</a>
+<h1>Admin Panel - Add TIPS</h1>
+<a href="https://modotip.netlify.app"></a>
+
+<form id="movieForm">
+  <input type="text" id="title" placeholder="TIP Title" required>
+  <input type="text" id="iframe" placeholder="Iframe URL" required>
+  <input type="text" id="download" placeholder="Download Link" required>
+  <button type="submit">Add Tip</button>
+</form>
+
+<h2>Current TIPS</h2>
+<div id="movieList"></div>
+
+<script src="https://identity.netlify.com/v1/netlify-identity-widget.js"></script>
+<script>
+const adminEmail = "modo7alaa@gmail.com";
+const adminGmail = "modo7alaa@gmail.com";
+
+
+// Admin access check
+function checkAdmin() {
+  const user = netlifyIdentity.currentUser();
+  if (!user) {
+    window.location.href = "/index.html";
+  } else if(user.email !== adminEmail) {
+    document.body.innerHTML = "<h1>❌ Access denied</h1>";
+     
+    setTimeout(() => {
+      window.location.href = "/index.html";
+    }, 1000);
+  }
+}
+
+netlifyIdentity.on("init", checkAdmin);
+netlifyIdentity.on("login", checkAdmin);
+netlifyIdentity.on("logout", () => window.location.href = "/index.html");
+
+// Admin movie list functions
+function loadAdminMovies() {
+  const movieList = document.getElementById("movieList");
+  movieList.innerHTML = "";
+  const movies = JSON.parse(localStorage.getItem("movies") || "[]");
+
+  movies.forEach((movie, index) => {
+    const div = document.createElement("div");
+    div.classList.add("movieItem");
+    div.innerHTML = `
+      <strong>${movie.title}</strong><br>
+      Iframe: ${movie.iframe}<br>
+      Download: <a href="${movie.download}" target="_blank">${movie.download}</a>
+      <button onclick="removeMovie(${index})">Remove</button>
+    `;
+    movieList.appendChild(div);
+  });
+}
+
+document.getElementById("movieForm").addEventListener("submit", function(e){
+  e.preventDefault();
+  const title = document.getElementById("title").value;
+  const iframe = document.getElementById("iframe").value;
+  const download = document.getElementById("download").value;
+
+  const movies = JSON.parse(localStorage.getItem("movies") || "[]");
+
+  // Prevent duplicate movie titles
+  const exists = movies.some(m => m.title === title);
+  if(exists){
+    alert("Movie already exists!");
+    return;
+  }
+
+  movies.push({title, iframe, download});
+  localStorage.setItem("movies", JSON.stringify(movies));
+
+  this.reset();
+  loadAdminMovies();
+});
+
+function removeMovie(index) {
+  const movies = JSON.parse(localStorage.getItem("movies") || "[]");
+  movies.splice(index, 1);
+  localStorage.setItem("movies", JSON.stringify(movies));
+  loadAdminMovies();
+}
+
+// Initialize admin movie list
+loadAdminMovies();
+</script>
+<script>
+  function makeSlug(text) {
+  return text
+    .toLowerCase()
+    .trim()
+    .replace(/\s+/g, "-")
+    .replace(/[^a-z0-9-]/g, "");
+}
+
+document.getElementById("movieForm").addEventListener("submit", async function(e){
+  e.preventDefault();
+  const title = document.getElementById("title").value;
+  const iframe = document.getElementById("iframe").value;
+  const download = document.getElementById("download").value;
+  const slug = makeSlug(title);
+
+  const { data, error } = await supabase
+    .from("tips")
+    .insert([{ title, slug, iframe, download }]);
+
+  if(error) return alert("Error: " + error.message);
+
+  this.reset();
+  alert("TIP added! URL: /" + slug + "/");
+});
+
+[[redirects]]
+  from = "/:slug/"
+  to = "/tip.html?slug=:slug"
+  status = 200
+
+</script>
+
+</body>
+</html>

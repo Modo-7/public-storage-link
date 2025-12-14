@@ -1,0 +1,6 @@
+/*    /index.html   200
+/*    /index.css   200
+/*    /tip.html    200
+/*    /admin.html    200
+/:slug/    /tip.html?slug=:slug    200
+
