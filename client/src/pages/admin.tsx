@@ -1,21 +1,33 @@
 
 import { useState, useEffect } from "react";
+import { useLocation } from "wouter";
 import { Layout } from "@/components/layout";
 import { supabase, Tip } from "@/lib/supabase";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Trash2, Edit, Upload, Plus, LogOut, Settings } from "lucide-react";
+import { Trash2, Edit, Upload, Settings, ShieldAlert } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 export default function Admin() {
   const [isAdmin, setIsAdmin] = useState(false);
-  const [password, setPassword] = useState("");
+  const [checkingAuth, setCheckingAuth] = useState(true);
   const [tips, setTips] = useState<Tip[]>([]);
   const [loading, setLoading] = useState(false);
   const { toast } = useToast();
+  const [, setLocation] = useLocation();
+  const [showAuthError, setShowAuthError] = useState(false);
 
   // Form State
   const [title, setTitle] = useState("");
@@ -25,31 +37,37 @@ export default function Admin() {
   const [uploading, setUploading] = useState(false);
   const [imageUrl, setImageUrl] = useState("");
 
+  const ADMIN_EMAIL = "modo7alaa@gmail.com";
+
   useEffect(() => {
-    // Check local storage for mock auth
-    const auth = localStorage.getItem("admin_auth");
-    if (auth === "true") {
-      setIsAdmin(true);
-      fetchTips();
+    // Check Netlify Identity
+    if (window.netlifyIdentity) {
+      const user = window.netlifyIdentity.currentUser();
+      
+      if (!user) {
+        // Not logged in at all
+        setCheckingAuth(false);
+        setShowAuthError(true);
+      } else if (user.email !== ADMIN_EMAIL) {
+        // Logged in but not admin
+        setCheckingAuth(false);
+        setShowAuthError(true);
+      } else {
+        // Is Admin
+        setIsAdmin(true);
+        setCheckingAuth(false);
+        fetchTips();
+      }
+    } else {
+       // Fallback/Safety if script didn't load (dev mode)
+       setCheckingAuth(false);
+       setShowAuthError(true);
     }
   }, []);
 
-  const handleLogin = (e: React.FormEvent) => {
-    e.preventDefault();
-    // Simple mock password
-    if (password === "admin123") {
-      setIsAdmin(true);
-      localStorage.setItem("admin_auth", "true");
-      fetchTips();
-      toast({ title: "Logged in as Admin" });
-    } else {
-      toast({ title: "Incorrect Password", variant: "destructive" });
-    }
-  };
-
-  const handleLogout = () => {
-    setIsAdmin(false);
-    localStorage.removeItem("admin_auth");
+  const handleAuthErrorClose = () => {
+    setShowAuthError(false);
+    setLocation("/");
   };
 
   async function fetchTips() {
@@ -136,27 +154,11 @@ export default function Admin() {
     }
   }
 
-  if (!isAdmin) {
+  if (checkingAuth) {
     return (
       <Layout>
         <div className="flex items-center justify-center min-h-[60vh]">
-          <Card className="w-full max-w-md bg-[#1a1a1a] border-white/10">
-            <CardHeader>
-              <CardTitle className="text-center text-2xl font-heading">Admin Access</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <form onSubmit={handleLogin} className="space-y-4">
-                <Input 
-                  type="password" 
-                  placeholder="Enter Password (admin123)" 
-                  value={password}
-                  onChange={e => setPassword(e.target.value)}
-                  className="bg-[#242424] border-none text-white"
-                />
-                <Button type="submit" className="w-full bg-primary hover:bg-red-600">Login</Button>
-              </form>
-            </CardContent>
-          </Card>
+          <div className="animate-spin text-primary text-4xl">⏳</div>
         </div>
       </Layout>
     );
@@ -164,147 +166,164 @@ export default function Admin() {
 
   return (
     <Layout>
-      <div className="flex justify-between items-center mb-8">
-        <h1 className="text-3xl font-heading font-bold text-primary">Admin Dashboard</h1>
-        <Button variant="outline" onClick={handleLogout} className="border-white/20 text-white hover:bg-white/10">
-          <LogOut className="mr-2 h-4 w-4" /> Logout
-        </Button>
-      </div>
+      <AlertDialog open={showAuthError} onOpenChange={setShowAuthError}>
+        <AlertDialogContent className="bg-[#1a1a1a] border-primary border text-white">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2 text-red-500">
+               <ShieldAlert className="h-6 w-6" /> Access Denied
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-gray-400">
+              You are not authorized to view this page. This area is restricted to administrators only.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogAction onClick={handleAuthErrorClose} className="bg-primary hover:bg-red-600 text-white">
+              Return Home
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
-      <Tabs defaultValue="add" className="space-y-6">
-        <TabsList className="bg-[#242424] border-none">
-          <TabsTrigger value="add">Add New Tip</TabsTrigger>
-          <TabsTrigger value="manage">Manage Tips</TabsTrigger>
-          <TabsTrigger value="settings">Settings</TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="add">
-          <Card className="bg-[#1a1a1a] border-white/10">
-            <CardHeader>
-              <CardTitle>Add New Tip</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <form onSubmit={handleSubmit} className="space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium">Title</label>
-                    <Input 
-                      value={title} onChange={e => setTitle(e.target.value)} 
-                      placeholder="Tip Title" 
-                      className="bg-[#242424] border-none"
-                      required
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium">Download URL</label>
-                    <Input 
-                      value={download} onChange={e => setDownload(e.target.value)} 
-                      placeholder="https://..." 
-                      className="bg-[#242424] border-none"
-                    />
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <label className="text-sm font-medium">Description</label>
-                  <Textarea 
-                    value={description} onChange={e => setDescription(e.target.value)} 
-                    placeholder="Describe the tip..." 
-                    className="bg-[#242424] border-none min-h-[100px]"
-                  />
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium">Iframe/Video URL</label>
-                    <Input 
-                      value={iframe} onChange={e => setIframe(e.target.value)} 
-                      placeholder="https://youtube.com/embed/..." 
-                      className="bg-[#242424] border-none"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium">Image Upload (Supabase Storage)</label>
-                    <div className="flex gap-2">
-                      <Input 
-                        type="file" 
-                        onChange={handleFileUpload}
-                        className="bg-[#242424] border-none cursor-pointer"
-                        accept="image/*"
-                        disabled={uploading}
-                      />
-                      {uploading && <span className="animate-spin">⏳</span>}
-                    </div>
-                    {imageUrl && (
-                      <p className="text-xs text-green-400 truncate">Uploaded: {imageUrl}</p>
-                    )}
-                  </div>
-                </div>
-
-                <Button type="submit" className="w-full bg-primary hover:bg-red-600" disabled={loading || uploading}>
-                  {loading ? "Adding..." : "Add Tip"}
-                </Button>
-              </form>
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="manage">
-          <div className="grid gap-4">
-            {tips.map((tip) => (
-              <Card key={tip.id} className="bg-[#1a1a1a] border-white/10 flex flex-row items-center p-4">
-                <div className="h-16 w-24 bg-black rounded overflow-hidden mr-4 flex-shrink-0">
-                  {tip.image_url ? (
-                    <img src={tip.image_url} className="h-full w-full object-cover" />
-                  ) : (
-                    <div className="h-full w-full flex items-center justify-center text-xs text-gray-600">No Img</div>
-                  )}
-                </div>
-                <div className="flex-1 min-w-0 mr-4">
-                  <h3 className="font-bold text-white truncate">{tip.title}</h3>
-                  <p className="text-xs text-gray-400 truncate">{tip.slug}</p>
-                </div>
-                <div className="flex gap-2">
-                   {/* Edit placeholder - would populate form */}
-                  <Button size="icon" variant="ghost" className="text-blue-400 hover:text-blue-300 hover:bg-blue-400/10">
-                    <Edit className="h-4 w-4" />
-                  </Button>
-                  <Button 
-                    size="icon" 
-                    variant="ghost" 
-                    className="text-red-400 hover:text-red-300 hover:bg-red-400/10"
-                    onClick={() => handleDelete(tip.id)}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                </div>
-              </Card>
-            ))}
-            {tips.length === 0 && <p className="text-center text-gray-500">No tips found.</p>}
+      {isAdmin && (
+        <>
+          <div className="flex justify-between items-center mb-8">
+            <h1 className="text-3xl font-heading font-bold text-primary">Admin Dashboard</h1>
           </div>
-        </TabsContent>
 
-        <TabsContent value="settings">
-          <Card className="bg-[#1a1a1a] border-white/10">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2"><Settings className="w-5 h-5" /> General Settings</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-gray-400 mb-4">Admin settings panel (mockup)</p>
-              <div className="space-y-4">
-                <div className="flex items-center justify-between p-4 bg-[#242424] rounded-lg">
-                   <span>Admin Email</span>
-                   <span className="text-gray-400">modo7alaa@gmail.com</span>
-                </div>
-                <div className="flex items-center justify-between p-4 bg-[#242424] rounded-lg">
-                   <span>Storage Bucket</span>
-                   <span className="text-gray-400">movies</span>
-                </div>
+          <Tabs defaultValue="add" className="space-y-6">
+            <TabsList className="bg-[#242424] border-none">
+              <TabsTrigger value="add">Add New Tip</TabsTrigger>
+              <TabsTrigger value="manage">Manage Tips</TabsTrigger>
+              <TabsTrigger value="settings">Settings</TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="add">
+              <Card className="bg-[#1a1a1a] border-white/10">
+                <CardHeader>
+                  <CardTitle>Add New Tip</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <form onSubmit={handleSubmit} className="space-y-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                        <label className="text-sm font-medium">Title</label>
+                        <Input 
+                          value={title} onChange={e => setTitle(e.target.value)} 
+                          placeholder="Tip Title" 
+                          className="bg-[#242424] border-none"
+                          required
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <label className="text-sm font-medium">Download URL</label>
+                        <Input 
+                          value={download} onChange={e => setDownload(e.target.value)} 
+                          placeholder="https://..." 
+                          className="bg-[#242424] border-none"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-2">
+                      <label className="text-sm font-medium">Description</label>
+                      <Textarea 
+                        value={description} onChange={e => setDescription(e.target.value)} 
+                        placeholder="Describe the tip..." 
+                        className="bg-[#242424] border-none min-h-[100px]"
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                        <label className="text-sm font-medium">Iframe/Video URL</label>
+                        <Input 
+                          value={iframe} onChange={e => setIframe(e.target.value)} 
+                          placeholder="https://youtube.com/embed/..." 
+                          className="bg-[#242424] border-none"
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <label className="text-sm font-medium">Image Upload (Supabase Storage)</label>
+                        <div className="flex gap-2">
+                          <Input 
+                            type="file" 
+                            onChange={handleFileUpload}
+                            className="bg-[#242424] border-none cursor-pointer"
+                            accept="image/*"
+                            disabled={uploading}
+                          />
+                          {uploading && <span className="animate-spin">⏳</span>}
+                        </div>
+                        {imageUrl && (
+                          <p className="text-xs text-green-400 truncate">Uploaded: {imageUrl}</p>
+                        )}
+                      </div>
+                    </div>
+
+                    <Button type="submit" className="w-full bg-primary hover:bg-red-600" disabled={loading || uploading}>
+                      {loading ? "Adding..." : "Add Tip"}
+                    </Button>
+                  </form>
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            <TabsContent value="manage">
+              <div className="grid gap-4">
+                {tips.map((tip) => (
+                  <Card key={tip.id} className="bg-[#1a1a1a] border-white/10 flex flex-row items-center p-4">
+                    <div className="h-16 w-24 bg-black rounded overflow-hidden mr-4 flex-shrink-0">
+                      {tip.image_url ? (
+                        <img src={tip.image_url} className="h-full w-full object-cover" />
+                      ) : (
+                        <div className="h-full w-full flex items-center justify-center text-xs text-gray-600">No Img</div>
+                      )}
+                    </div>
+                    <div className="flex-1 min-w-0 mr-4">
+                      <h3 className="font-bold text-white truncate">{tip.title}</h3>
+                      <p className="text-xs text-gray-400 truncate">{tip.slug}</p>
+                    </div>
+                    <div className="flex gap-2">
+                      <Button size="icon" variant="ghost" className="text-blue-400 hover:text-blue-300 hover:bg-blue-400/10">
+                        <Edit className="h-4 w-4" />
+                      </Button>
+                      <Button 
+                        size="icon" 
+                        variant="ghost" 
+                        className="text-red-400 hover:text-red-300 hover:bg-red-400/10"
+                        onClick={() => handleDelete(tip.id)}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </Card>
+                ))}
+                {tips.length === 0 && <p className="text-center text-gray-500">No tips found.</p>}
               </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-      </Tabs>
+            </TabsContent>
+
+            <TabsContent value="settings">
+              <Card className="bg-[#1a1a1a] border-white/10">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2"><Settings className="w-5 h-5" /> General Settings</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between p-4 bg-[#242424] rounded-lg">
+                       <span>Admin Email</span>
+                       <span className="text-gray-400">{ADMIN_EMAIL}</span>
+                    </div>
+                    <div className="flex items-center justify-between p-4 bg-[#242424] rounded-lg">
+                       <span>Identity Provider</span>
+                       <span className="text-gray-400">Netlify Identity</span>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            </TabsContent>
+          </Tabs>
+        </>
+      )}
     </Layout>
   );
 }

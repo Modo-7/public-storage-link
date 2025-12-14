@@ -1,18 +1,62 @@
 
 import { Link, useLocation } from "wouter";
-import { Search } from "lucide-react";
-import { useState } from "react";
+import { Search, LogIn, LogOut, User as UserIcon } from "lucide-react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+
+declare global {
+  interface Window {
+    netlifyIdentity: any;
+  }
+}
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const [location, setLocation] = useLocation();
   const [search, setSearch] = useState("");
+  const [user, setUser] = useState<any>(null);
+
+  useEffect(() => {
+    if (window.netlifyIdentity) {
+      window.netlifyIdentity.on("init", (user: any) => {
+        setUser(user);
+      });
+      window.netlifyIdentity.on("login", (user: any) => {
+        setUser(user);
+        window.netlifyIdentity.close();
+      });
+      window.netlifyIdentity.on("logout", () => {
+        setUser(null);
+        setLocation("/");
+      });
+      window.netlifyIdentity.init();
+    }
+  }, [setLocation]);
+
+  const handleLogin = () => {
+    if (window.netlifyIdentity) {
+      window.netlifyIdentity.open();
+    }
+  };
+
+  const handleLogout = () => {
+    if (window.netlifyIdentity) {
+      window.netlifyIdentity.logout();
+    }
+  };
+
+  const isAdmin = user?.email === "modo7alaa@gmail.com";
 
   const handleSearch = (e: React.KeyboardEvent) => {
     if (e.key === "Enter") {
-      // Basic search implementation - could pass query params
-      // For now just console log or simple filter if on home
+      // Basic search implementation
     }
   };
 
@@ -40,11 +84,54 @@ export function Layout({ children }: { children: React.ReactNode }) {
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
           </div>
 
-          <Link href="/admin">
-            <Button variant="destructive" size="sm" className="rounded-full bg-primary hover:bg-red-600 text-white font-medium px-4 h-8">
-              Admin
+          {user ? (
+            <div className="flex items-center gap-2">
+              {isAdmin && (
+                <Link href="/admin">
+                  <Button variant="destructive" size="sm" className="rounded-full bg-primary hover:bg-red-600 text-white font-medium px-4 h-8 hidden md:flex">
+                    Admin Panel
+                  </Button>
+                </Link>
+              )}
+              
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" className="relative h-8 w-8 rounded-full">
+                    <Avatar className="h-8 w-8">
+                      <AvatarImage src={user?.user_metadata?.avatar_url} alt={user?.user_metadata?.full_name} />
+                      <AvatarFallback>{user?.email?.charAt(0).toUpperCase()}</AvatarFallback>
+                    </Avatar>
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent className="w-56" align="end" forceMount>
+                  <DropdownMenuItem className="font-normal">
+                    <div className="flex flex-col space-y-1">
+                      <p className="text-sm font-medium leading-none">{user?.user_metadata?.full_name}</p>
+                      <p className="text-xs leading-none text-muted-foreground">{user?.email}</p>
+                    </div>
+                  </DropdownMenuItem>
+                  {isAdmin && (
+                    <DropdownMenuItem asChild className="md:hidden">
+                       <Link href="/admin">Admin Panel</Link>
+                    </DropdownMenuItem>
+                  )}
+                  <DropdownMenuItem onClick={handleLogout}>
+                    <LogOut className="mr-2 h-4 w-4" />
+                    <span>Log out</span>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+          ) : (
+            <Button 
+              onClick={handleLogin}
+              variant="default" 
+              size="sm" 
+              className="rounded-full bg-primary hover:bg-red-600 text-white font-medium px-6 h-8"
+            >
+              Login
             </Button>
-          </Link>
+          )}
         </div>
       </header>
 
