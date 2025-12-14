@@ -34,6 +34,24 @@ export function Layout({ children }: { children: React.ReactNode }) {
     }
   }, [location]);
 
+  // Netlify Identity Effect
+  useEffect(() => {
+    if (window.netlifyIdentity) {
+      window.netlifyIdentity.on("init", (user: any) => {
+        setUser(user);
+      });
+      window.netlifyIdentity.on("login", (user: any) => {
+        setUser(user);
+        window.netlifyIdentity.close();
+      });
+      window.netlifyIdentity.on("logout", () => {
+        setUser(null);
+        setLocation("/");
+      });
+      window.netlifyIdentity.init();
+    }
+  }, [setLocation]);
+
   const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
     setSearch(value);
@@ -60,20 +78,6 @@ export function Layout({ children }: { children: React.ReactNode }) {
       setLocation(`/?q=${encodeURIComponent(search)}`);
     }
   };
-      window.netlifyIdentity.on("init", (user: any) => {
-        setUser(user);
-      });
-      window.netlifyIdentity.on("login", (user: any) => {
-        setUser(user);
-        window.netlifyIdentity.close();
-      });
-      window.netlifyIdentity.on("logout", () => {
-        setUser(null);
-        setLocation("/");
-      });
-      window.netlifyIdentity.init();
-    }
-  }, [setLocation]);
 
   const handleLogin = () => {
     if (window.netlifyIdentity) {
@@ -88,12 +92,6 @@ export function Layout({ children }: { children: React.ReactNode }) {
   };
 
   const isAdmin = user?.email === "modo7alaa@gmail.com";
-
-  const handleSearch = (e: React.KeyboardEvent) => {
-    if (e.key === "Enter") {
-      // Basic search implementation
-    }
-  };
 
   return (
     <div className="min-h-screen bg-background text-foreground font-sans">
