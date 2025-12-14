@@ -1,8 +1,8 @@
 
 import { createClient } from '@supabase/supabase-js';
 
-const supabaseUrl = 'https://nyrycnbqqzvyrgjnnfws.supabase.co';
-const supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im55cnljbmJxcXp2eXJnam5uZndzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjU2NDI0MzEsImV4cCI6MjA4MTIxODQzMX0.xb5BYacWZhd06OZvVnEPeSHDLlUm0OsVatLqeFLHQ8Y';
+const supabaseUrl = 'https://jofzqfybshuyakripegz.supabase.co';
+const supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpvZnpxZnlic2h1eWFrcmlwZWd6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjU2OTYyMDYsImV4cCI6MjA4MTI3MjIwNn0.eJOr35KIyG7hiGNANJoFmA9ybccdGtrTYnmgbH6yYnA';
 
 export const supabase = createClient(supabaseUrl, supabaseKey);
 
